@@ -2,3 +2,5 @@
 venv/
 .venv/
 env/
+favoritos.csv
+__pycache__/

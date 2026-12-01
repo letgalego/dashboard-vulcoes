@@ -1,4 +1,6 @@
 """ Dashboard com informacoes sobre vulcoes """
+import csv
+
 import streamlit as st
 import dados
 
@@ -82,41 +84,64 @@ def filtrar_por_regiao(vulcoes, regiao):
             vulcoes_encontrados.append(vulcao)
     return vulcoes_encontrados
 
+def mostrar_favoritos():
+    """Mostra os favoritos salvos."""
+    favoritos = dados.carregar_favoritos()
+    if len(favoritos) == 0:
+        st.info("Nenhum favorito ainda.")
+        return
+    st.write(favoritos)
+
+    STATUS = ["Quero ler", "Lendo", "Lido"]
+    
+    status = st.selectbox("Status", STATUS, index=STATUS.index(favorito["status"]))
+    comentario = st.text_input("Comentário", favorito["comentario"])
+    
+    if st.button("💾 Salvar alterações"):
+        favorito.update({"status": status, "comentario": comentario})
+        dados.gravar_favoritos(favoritos)
+        st.rerun()
+
+    if st.button("🗑️ Remover"):
+        del favoritos[titulo]
+        dados.gravar_favoritos(favoritos)
+        st.rerun()
+
+def encontrar_vulcao(vulcoes, titulo):
+    """Devolve o primeiro vulcão com esse título."""
+    for vulcao in vulcoes:
+        if vulcao["nome"] == titulo:
+            return vulcao
+
+def listar_vulcoes(vulcoes):
+    """Retorna uma lista com os nomes dos vulcoes."""
+    nomes = []
+    for vulcao in vulcoes:
+        nomes.append(vulcao["nome"])
+    return nomes
+
+def montar_tabela_favoritos(favoritos):
+    """Converte o dicionário de favoritos em lista para exibir na tabela."""
+    tabela = []
+    for nome, info in favoritos.items():
+        linha = {
+            "Nome": nome,
+            "Tipo": info["tipo"],
+            "Última Erupção": info["ultima_erupcao"],
+            "País": info["pais"],
+            "Região": info["regiao"],
+            "Altitude (m)": info["altitude_m"],
+        }
+        tabela.append(linha)
+    return tabela
+
 def main():
     st.set_page_config(page_title="Dashboard de Vulcões", page_icon="🌋", layout="wide")
-    add_selectbox = st.sidebar.selectbox(
-    "Navegação:",
-    ("HomePage", "Tipos de Vulcões")
-    )
 
-    #SIDEBAR DE TIPOS DE VULCÕES
-    if add_selectbox == "Tipos de Vulcões":
-        st.title("🌋 Tipos de Vulcões Mais Comuns")
-        st.divider()
-        
-        st.subheader("Top 10 tipos mais comuns nos dados")
-        ranking = dados.top_tipos(dados.ler_arquivo())
-        st.bar_chart(
-            [{"Tipo": tipo, "Quantidade": qtd} for tipo, qtd in ranking],
-            x="Tipo",
-            y="Quantidade",
-        )
-        st.divider()
-        
-        tipos_vulcao = dados.ler_tipos_de_vulcao()
-        
-        for linha in tipos_vulcao:
-           st.header(linha["Tipo de Vulcão"])
-           st.image(
-               linha["Link da Foto"],
-               caption=linha["Exemplo Famoso"]
-           )
-           st.markdown(f"Formato: {linha["Formato"]}")
-           st.markdown(f"Tipo de Erupção: {linha["Tipo de Erupção"]}")
-           st.divider()
-    
-    #SIDEBAR HOMEPAGE
-    else:
+    aba_catalogo, aba_favoritos, aba_tipos_de_vulcoes = st.tabs(["📖 Catálogo", "⭐ Favoritos", "🌋 Tipos de Vulcões"])
+
+    #ABA CATALOGO
+    with aba_catalogo:
         st.title("🌋 Dashboard de Vulcões")
 
         vulcoes = dados.ler_arquivo()
@@ -147,6 +172,64 @@ def main():
         else:
             st.caption(f"{len(vulcoes_busca)} vulcões encontrados")
             st.dataframe(montar_tabela(vulcoes_busca))
+
+            nome_vulcao = st.selectbox("Escolha um vulcão", listar_vulcoes(vulcoes_busca))
+            if st.button(" Adicionar aos favoritos"):
+                favoritos = dados.carregar_favoritos()
+                if nome_vulcao in favoritos:
+                    st.warning("Esse vulcão já está nos favoritos.")
+                else:
+                    dados.salvar_favorito(encontrar_vulcao(vulcoes_busca, nome_vulcao))
+                    st.success("Vulcão adicionado!")
+    
+    #ABA FAVORITOS
+    with aba_favoritos:
+        st.title("⭐ Favoritos")
+        st.divider()
+        st.subheader("Vulcões Favoritos")
+        
+        favoritos = dados.carregar_favoritos()
+        
+        if len(favoritos) == 0:
+            st.info("Nenhum favorito ainda. Adicione vulcões na aba Catálogo!")
+        else:
+            col1, col2 = st.columns(2)
+            col1.metric("Total de Favoritos", len(favoritos))
+            
+            altitudes = [float(v["altitude_m"]) for v in favoritos.values() if v["altitude_m"] not in ("", "None")]
+            maior_alt = max(altitudes) if altitudes else 0
+            col2.metric("Maior Altitude", f"{maior_alt:.0f} m")
+            
+            st.dataframe(montar_tabela_favoritos(favoritos), hide_index=True, use_container_width=True)
+            
+            titulo = st.selectbox("Escolha um favorito", list(favoritos.keys()))
+            favorito = favoritos[titulo]
+    
+    #ABA TIPOS DE VULCÕES
+    with aba_tipos_de_vulcoes:
+        st.title("🌋 Tipos de Vulcões Mais Comuns")
+        st.divider()
+        
+        st.subheader("Top 10 tipos mais comuns nos dados")
+        ranking = dados.top_tipos(dados.ler_arquivo())
+        st.bar_chart(
+            [{"Tipo": tipo, "Quantidade": qtd} for tipo, qtd in ranking],
+            x="Tipo",
+            y="Quantidade",
+        )
+        st.divider()
+        
+        tipos_vulcao = dados.ler_tipos_de_vulcao()
+        
+        for linha in tipos_vulcao:
+            st.header(linha["Tipo de Vulcão"])
+            st.image(
+                linha["Link da Foto"],
+                caption=linha["Exemplo Famoso"]
+            )
+            st.markdown(f"Formato: {linha["Formato"]}")
+            st.markdown(f"Tipo de Erupção: {linha["Tipo de Erupção"]}")
+            st.divider()
 
 
 

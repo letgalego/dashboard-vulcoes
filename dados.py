@@ -9,6 +9,8 @@ import csv
 PASTA = Path(__file__).parent
 CAMINHO_CSV = PASTA / "vulcoes.csv"
 CAMINHO_CSV2 = PASTA / "tipos.csv"
+CAMINHO_FAVORITOS = PASTA / "favoritos.csv"
+CAMPOS_FAVORITO = ["nome", "tipo", "ultima_erupcao", "pais", "regiao", "altitude_m"]
 
 def converter_numero(valor):
     """Converte texto do CSV em número. Retorna None se estiver vazio ou inválido."""
@@ -120,6 +122,56 @@ def top_tipos(vulcoes, quantidade=10):
 
     ordenados = sorted(contagem.items(), key=lambda item: item[1], reverse=True)
     return ordenados[:quantidade]
+
+def salvar_favorito(vulcoes):
+    """Acrescenta um vulcao no fim do arquivo de favoritos (modo "a")."""
+    arquivo_ja_existia = CAMINHO_FAVORITOS.exists()
+    with open(CAMINHO_FAVORITOS, "a", encoding="utf-8", newline="") as arquivo:
+        escritor = csv.DictWriter(arquivo, fieldnames=CAMPOS_FAVORITO)
+        if not arquivo_ja_existia:
+            escritor.writeheader()
+        escritor.writerow({
+            "nome": vulcoes["nome"],
+            "tipo": vulcoes["tipo"],
+            "ultima_erupcao": vulcoes["ultima_erupcao"],
+            "pais": vulcoes["pais"],
+            "regiao": vulcoes["regiao"],
+            "altitude_m": vulcoes["altitude_m"],
+        })
+
+def carregar_favoritos():
+    """Lê os vulcões favoritos do arquivo CSV e devolve um dicionário: {titulo: dados do favorito}"""
+    favoritos = {}
+    try:
+        with open(CAMINHO_FAVORITOS, encoding="utf-8", newline="") as arquivo:
+            leitor = csv.DictReader(arquivo)
+            for linha in leitor:
+                favoritos[linha["nome"]] = {
+                    "tipo": linha["tipo"],
+                    "ultima_erupcao": linha["ultima_erupcao"],
+                    "pais": linha["pais"],
+                    "regiao": linha["regiao"],
+                    "altitude_m": linha["altitude_m"],
+                }
+    except FileNotFoundError:
+        pass  # Ainda não há favoritos: não é um erro
+    return favoritos
+
+def gravar_favoritos(favoritos):
+    """Reescreve o arquivo inteiro com os favoritos do dicionário (modo "w")."""
+    with open(CAMINHO_FAVORITOS, "w", encoding="utf-8", newline="") as arquivo:
+        escritor = csv.DictWriter(arquivo, fieldnames=CAMPOS_FAVORITO)
+        escritor.writeheader()
+        for nome, info in favoritos.items():
+            escritor.writerow({
+                "nome": nome,
+                "tipo": info["tipo"],
+                "ultima_erupcao": info["ultima_erupcao"],
+                "pais": info["pais"],
+                "regiao": info["regiao"],
+                "altitude_m": info["altitude_m"],
+            })
+
 
 if __name__ == "__main__":
 
