@@ -32,22 +32,18 @@ def padronizacao_ultima_erupcao(erupcao):
 
 def listar_tipos(vulcoes):
     """Junta todos os tipos de vulcoes em uma lista"""
-    tipos = []
+    tipos = set()
     for vulcao in vulcoes:
-        if vulcao["tipo"] not in tipos:
-            tipos.append(vulcao["tipo"])
+        tipos.add(vulcao["tipo"])
 
-    tipos.sort()
     return tipos
 
 def listar_regioes(vulcoes):
     """Junta todos as regioes de vulcoes em uma lista"""
-    regioes = []
+    regioes = set()
     for vulcao in vulcoes:
-        if vulcao["regiao"] not in regioes:
-            regioes.append(vulcao["regiao"])
+        regioes.add(vulcao["regiao"])
 
-    regioes.sort()
     return regioes
 
 def busca_por_nome(vulcoes, busca):
@@ -71,7 +67,6 @@ def filtrar_por_tipo(vulcoes, tipo):
             vulcoes_encontrados.append(vulcao)
     return vulcoes_encontrados
 
-
 def filtrar_por_regiao(vulcoes, regiao):
     """Filtra os vulcoes e seleciona os vulcoes de acordo com a regiao pedida."""
     if regiao == "Todas":
@@ -84,34 +79,22 @@ def filtrar_por_regiao(vulcoes, regiao):
             vulcoes_encontrados.append(vulcao)
     return vulcoes_encontrados
 
-def mostrar_favoritos():
-    """Mostra os favoritos salvos."""
-    favoritos = dados.carregar_favoritos()
-    if len(favoritos) == 0:
-        st.info("Nenhum favorito ainda.")
-        return
-    st.write(favoritos)
-
-    STATUS = ["Quero ler", "Lendo", "Lido"]
-    
-    status = st.selectbox("Status", STATUS, index=STATUS.index(favorito["status"]))
-    comentario = st.text_input("Comentário", favorito["comentario"])
-    
-    if st.button("💾 Salvar alterações"):
-        favorito.update({"status": status, "comentario": comentario})
-        dados.gravar_favoritos(favoritos)
-        st.rerun()
-
-    if st.button("🗑️ Remover"):
-        del favoritos[titulo]
-        dados.gravar_favoritos(favoritos)
-        st.rerun()
-
 def encontrar_vulcao(vulcoes, titulo):
     """Devolve o primeiro vulcão com esse título."""
     for vulcao in vulcoes:
         if vulcao["nome"] == titulo:
             return vulcao
+
+def tipos_favoritos(favoritos, vulcoes):
+    tipos_catalogo = listar_tipos(vulcoes)
+
+    tipos_favoritos = set()
+
+    for favorito in favoritos.values():
+        tipos_favoritos.add(favorito["tipo"])
+
+    tipos_disponiveis = tipos_catalogo - tipos_favoritos
+    return tipos_disponiveis
 
 def listar_vulcoes(vulcoes):
     """Retorna uma lista com os nomes dos vulcoes."""
@@ -160,8 +143,8 @@ def main():
         col_busca, col_filtro_tipo, col_filtro_regiao = st.columns(3)
 
         busca_nome = col_busca.text_input(label="🔎 Buscar pelo nome", type="search")
-        opcao_tipo = col_filtro_tipo.selectbox("🏷️ Filtrar por tipo", ["Todos"] + listar_tipos(vulcoes))
-        opcao_regiao = col_filtro_regiao.selectbox("🌍 Filtrar por região", ["Todas"] + listar_regioes(vulcoes))
+        opcao_tipo = col_filtro_tipo.selectbox("🏷️ Filtrar por tipo", ["Todos"] + sorted(listar_tipos(vulcoes)))
+        opcao_regiao = col_filtro_regiao.selectbox("🌍 Filtrar por região", ["Todas"] + sorted(listar_regioes(vulcoes)))
 
         vulcoes_regiao = filtrar_por_regiao(vulcoes, opcao_regiao)
         vulcoes_tipo = filtrar_por_tipo(vulcoes_regiao, opcao_tipo)
@@ -184,21 +167,20 @@ def main():
     
     #ABA FAVORITOS
     with aba_favoritos:
-        st.title("⭐ Favoritos")
-        st.divider()
-        st.subheader("Vulcões Favoritos")
+        st.title("⭐ Vulcões Favoritos")
         
         favoritos = dados.carregar_favoritos()
         
         if len(favoritos) == 0:
             st.info("Nenhum favorito ainda. Adicione vulcões na aba Catálogo!")
         else:
-            col1, col2 = st.columns(2)
+            col1, col2, col3 = st.columns(3)
             col1.metric("Total de Favoritos", len(favoritos))
+            col2.metric("Tipos não favoritados", len(tipos_favoritos(favoritos, vulcoes)))
             
             altitudes = [float(v["altitude_m"]) for v in favoritos.values() if v["altitude_m"] not in ("", "None")]
             maior_alt = max(altitudes) if altitudes else 0
-            col2.metric("Maior Altitude", f"{maior_alt:.0f} m")
+            col3.metric("Maior Altitude", f"{maior_alt:.0f} m")
             
             st.dataframe(montar_tabela_favoritos(favoritos), hide_index=True, use_container_width=True)
             

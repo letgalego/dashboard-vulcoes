@@ -4,3 +4,4 @@ venv/
 env/
 favoritos.csv
 __pycache__/
+__pycache__/dados.cpython-314.pyc
