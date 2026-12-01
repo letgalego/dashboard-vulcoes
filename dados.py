@@ -10,7 +10,7 @@ PASTA = Path(__file__).parent
 CAMINHO_CSV = PASTA / "vulcoes.csv"
 CAMINHO_CSV2 = PASTA / "tipos.csv"
 CAMINHO_FAVORITOS = PASTA / "favoritos.csv"
-CAMPOS_FAVORITO = ["nome", "tipo", "ultima_erupcao", "pais", "regiao", "altitude_m"]
+CAMPOS_FAVORITO = ["nome", "tipo", "pais", "regiao", "altitude_m", "comentario"]
 
 def converter_numero(valor):
     """Converte texto do CSV em número. Retorna None se estiver vazio ou inválido."""
@@ -133,10 +133,10 @@ def salvar_favorito(vulcoes):
         escritor.writerow({
             "nome": vulcoes["nome"],
             "tipo": vulcoes["tipo"],
-            "ultima_erupcao": vulcoes["ultima_erupcao"],
             "pais": vulcoes["pais"],
             "regiao": vulcoes["regiao"],
             "altitude_m": vulcoes["altitude_m"],
+            "comentario": "",
         })
 
 def carregar_favoritos():
@@ -148,10 +148,10 @@ def carregar_favoritos():
             for linha in leitor:
                 favoritos[linha["nome"]] = {
                     "tipo": linha["tipo"],
-                    "ultima_erupcao": linha["ultima_erupcao"],
                     "pais": linha["pais"],
                     "regiao": linha["regiao"],
                     "altitude_m": linha["altitude_m"],
+                    "comentario": linha.get("comentario", "")
                 }
     except FileNotFoundError:
         pass  # Ainda não há favoritos: não é um erro
@@ -166,10 +166,10 @@ def gravar_favoritos(favoritos):
             escritor.writerow({
                 "nome": nome,
                 "tipo": info["tipo"],
-                "ultima_erupcao": info["ultima_erupcao"],
                 "pais": info["pais"],
                 "regiao": info["regiao"],
                 "altitude_m": info["altitude_m"],
+                "comentario": info["comentario"]
             })
 
 

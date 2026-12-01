@@ -5,7 +5,7 @@ import streamlit as st
 import dados
 
 def montar_tabela(vulcoes):
-    """montando a tabela com as colunas entituladas de uma forma mas legível"""
+    """montando a tabela com as colunas entituladas de uma forma mais legível"""
     tabela = []
     for vulcao in vulcoes:
         linha = {
@@ -127,10 +127,10 @@ def montar_tabela_favoritos(favoritos):
         linha = {
             "Nome": nome,
             "Tipo": info["tipo"],
-            "Última Erupção": info["ultima_erupcao"],
             "País": info["pais"],
             "Região": info["regiao"],
             "Altitude (m)": info["altitude_m"],
+            "Comentário": info["comentario"]
         }
         tabela.append(linha)
     return tabela
@@ -202,9 +202,22 @@ def main():
             
             st.dataframe(montar_tabela_favoritos(favoritos), hide_index=True, use_container_width=True)
             
-            titulo = st.selectbox("Escolha um favorito", list(favoritos.keys()))
-            favorito = favoritos[titulo]
-    
+            nome = st.selectbox("Escolha um favorito", list(favoritos.keys()))
+            favorito = favoritos[nome]
+
+            novo_comentario = st.text_input(label="Digite um comentario")
+
+            if st.button("Remover favorito"):
+                del favoritos[nome]
+                dados.gravar_favoritos(favoritos)
+                st.warning(f"O vulcao {nome} foi removido dos favoritos")
+                st.rerun()
+            if st.button("Editar favorito"):
+                favorito.update({"comentario": novo_comentario})
+                dados.gravar_favoritos(favoritos)
+                st.warning(f"Vulcao foi editado!")
+                st.rerun()
+
     #ABA TIPOS DE VULCÕES
     with aba_tipos_de_vulcoes:
         st.title("🌋 Tipos de Vulcões Mais Comuns")
