@@ -12,6 +12,54 @@ CAMINHO_CSV2 = PASTA / "tipos.csv"
 CAMINHO_FAVORITOS = PASTA / "favoritos.csv"
 CAMPOS_FAVORITO = ["nome", "tipo", "pais", "regiao", "altitude_m", "comentario"]
 
+
+class Vulcao:
+    """Representa um vulcão do catálogo."""
+
+    def __init__(self, nome, tipo, ultima_erupcao, pais, regiao,
+                 altitude_m, faixa_altitude, latitude, longitude):
+        self.nome = nome
+        self.tipo = tipo
+        self.ultima_erupcao = ultima_erupcao
+        self.pais = pais
+        self.regiao = regiao
+        self.altitude_m = altitude_m
+        self.faixa_altitude = faixa_altitude
+        self.latitude = latitude
+        self.longitude = longitude
+
+    @classmethod
+    def de_dicionario(cls, dicionario):
+        """Cria um Vulcao a partir de um registro (dicionário) do catálogo."""
+        return cls(
+            dicionario["nome"],
+            dicionario["tipo"],
+            dicionario["ultima_erupcao"],
+            dicionario["pais"],
+            dicionario["regiao"],
+            dicionario["altitude_m"],
+            dicionario["faixa_altitude"],
+            dicionario["latitude"],
+            dicionario["longitude"],
+        )
+
+    def erupcao_formatada(self):
+        """Mostra o ano da última erupção. Ano negativo vira 'abs(ano) a.C.'."""
+        if self.ultima_erupcao != "Desconhecido" and self.ultima_erupcao < 0:
+            return f"{abs(self.ultima_erupcao)} a.C."
+        return self.ultima_erupcao
+
+    def altitude_formatada(self):
+        """Mostra a altitude em metros, ou 'Sem dados' se não houver."""
+        if self.altitude_m is None:
+            return "Sem dados"
+        return f"{self.altitude_m:.0f} m"
+
+    def __str__(self):
+        return (f"{self.nome} ({self.tipo}) - {self.pais}, "
+                f"{self.altitude_formatada()}")
+
+
 def converter_numero(valor):
     """Converte texto do CSV em número. Retorna None se estiver vazio ou inválido."""
     try:
@@ -122,6 +170,22 @@ def top_tipos(vulcoes, quantidade=10):
 
     ordenados = sorted(contagem.items(), key=lambda item: item[1], reverse=True)
     return ordenados[:quantidade]
+
+def ordenar_vulcoes(vulcoes, campo, decrescente=False):
+    """Ordena os registros de vulcões por um campo do dataset.
+
+    Registros sem dado no campo (None ou "Desconhecido") não podem ser
+    comparados com números, então ficam no fim da lista.
+    """
+    com_dado = [v for v in vulcoes if v[campo] not in (None, "Desconhecido")]
+    sem_dado = [v for v in vulcoes if v[campo] in (None, "Desconhecido")]
+
+    ordenados = sorted(
+        com_dado,
+        key=lambda v: v[campo].lower() if isinstance(v[campo], str) else v[campo],
+        reverse=decrescente,
+    )
+    return ordenados + sem_dado
 
 def salvar_favorito(vulcoes):
     """Acrescenta um vulcao no fim do arquivo de favoritos (modo "a")."""
