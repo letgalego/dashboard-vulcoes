@@ -1,6 +1,6 @@
 # dashboard-vulcoes
 
-# Nome do app
+# 🌋 Dashboard de Vulcões
 
 **Membros:** Bruna Steffens, Leticia Galego, Nathany Ferreira
 
